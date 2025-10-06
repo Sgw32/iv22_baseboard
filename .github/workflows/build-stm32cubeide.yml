@@ -1,0 +1,54 @@
+name: Build STM32CubeIDE project
+
+on:
+  push:
+    paths:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      project-path:
+        description: 'Path to the STM32CubeIDE project (relative to repository root)'
+        required: true
+        default: '.'
+      project-target:
+        description: 'Target in the STM32CubeIDE project file to build. Format: project/[Configuration] - when configuration omitted all configurations are built.'
+        required: true
+        default: 'Debug'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Use workflow_dispatch inputs when present, otherwise fall back to sensible defaults
+      PROJECT_PATH: ${{ github.event.inputs['project-path'] || '.' }}
+      PROJECT_TARGET: ${{ github.event.inputs['project-target'] || 'Debug' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build STM32CubeIde project (Docker action)
+        uses: xanderhendriks/action-build-stm32cubeide@v15.0
+        with:
+          project-path: ${{ env.PROJECT_PATH }}
+          project-target: ${{ env.PROJECT_TARGET }}
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: stm32-build-artifacts
+          path: |
+            Debug/**
+            Release/**
+            Debug/*.elf
+            Release/*.elf
+
+      - name: List uploaded artifact candidates (for logs)
+        run: |
+          echo "Listing Debug/Release folders"
+          ls -la Debug || true
+          ls -la Release || true
+
+# Notes:
+# - The action used is xanderhendriks/action-build-stm32cubeide@v15.0 which maps to STM32CubeIDE 1.19.0 (see action docs).
+# - Adjust the default for `project-target` if your actual project name differs. The workflow exposes inputs so you can override via workflow_dispatch.
