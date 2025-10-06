@@ -18,6 +18,8 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "iv22_driver.h"
+#include "uart_protocol.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -99,6 +101,13 @@ int main(void)
   MX_USART2_UART_Init();
   MX_TIM1_Init();
   MX_TIM3_Init();
+  /* initialize IV22 driver and UART protocol */
+  iv22_init();
+  uart_protocol_init(&huart2);
+  /* start TIM1 base interrupt for display multiplexing */
+  HAL_TIM_Base_Start_IT(&htim1);
+  /* start TIM3 PWM channel */
+  HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1);
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -112,6 +121,14 @@ int main(void)
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
+}
+
+/* Use TIM1 interrupt to tick the display */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim == &htim1) {
+    iv22_tick();
+  }
 }
 
 /**
