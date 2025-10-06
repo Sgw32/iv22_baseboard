@@ -14,7 +14,7 @@ on:
       project-target:
         description: 'Target in the STM32CubeIDE project file to build. Format: project/[Configuration] - when configuration omitted all configurations are built.'
         required: true
-        default: 'Debug'
+        default: 'iv_baseboard22'
 
 jobs:
   build:
@@ -22,7 +22,7 @@ jobs:
     env:
       # Use workflow_dispatch inputs when present, otherwise fall back to sensible defaults
       PROJECT_PATH: ${{ github.event.inputs['project-path'] || '.' }}
-      PROJECT_TARGET: ${{ github.event.inputs['project-target'] || 'Debug' }}
+      PROJECT_TARGET: ${{ github.event.inputs['project-target'] || 'iv_baseboard22' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
