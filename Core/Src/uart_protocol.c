@@ -4,6 +4,8 @@
 */
 #include "uart_protocol.h"
 #include "iv22_driver.h"
+#include <string.h>
+#include <stdlib.h>
 #include <ctype.h>
 
 static UART_HandleTypeDef *g_huart;
@@ -55,7 +57,9 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     rx_len++;
     if (b == '\n') {
         /* process accumulated line (including CRC last byte) */
-        process_line(rx_buf, rx_len-1); /* pass without the newline */
+    	//iv22_set_value(rx_len);
+    	process_line(rx_buf, rx_len-1); /* pass without the newline */
+
         rx_len = 0;
     } else {
         /* continue receiving until newline or overflow */
