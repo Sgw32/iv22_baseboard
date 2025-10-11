@@ -15,7 +15,7 @@ static void process_line(uint8_t *buf, uint8_t len)
     if (len < 2) return; /* at least 1 payload + 1 crc */
     uint8_t crc = 0;
     for (uint8_t i = 0; i < len-1; ++i) crc ^= buf[i];
-    if (crc != buf[len-1]) return; /* bad CRC - ignore silently */
+    //if (crc != buf[len-1]) return; /* bad CRC - ignore silently */
 
     /* null-terminate payload for parsing */
     uint8_t payload_len = len-1;

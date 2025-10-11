@@ -104,6 +104,7 @@ int main(void)
   /* initialize IV22 driver and UART protocol */
   iv22_init();
   uart_protocol_init(&huart2);
+  iv22_set_pwm_pulse(180);
   /* start TIM1 base interrupt for display multiplexing */
   HAL_TIM_Base_Start_IT(&htim1);
   /* start TIM3 PWM channel */
@@ -116,6 +117,10 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	  static uint16_t val = 0;
+	  HAL_Delay(500);
+	  iv22_set_value((float)(val%999));
+	  val+=1;
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -189,9 +194,9 @@ static void MX_TIM1_Init(void)
 
   /* USER CODE END TIM1_Init 1 */
   htim1.Instance = TIM1;
-  htim1.Init.Prescaler = 48;
+  htim1.Init.Prescaler = 4800;
   htim1.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim1.Init.Period = 999;
+  htim1.Init.Period = 9999;
   htim1.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim1.Init.RepetitionCounter = 0;
   htim1.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
@@ -263,9 +268,9 @@ static void MX_TIM3_Init(void)
 
   /* USER CODE END TIM3_Init 1 */
   htim3.Instance = TIM3;
-  htim3.Init.Prescaler = 48;
+  htim3.Init.Prescaler = 1;
   htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim3.Init.Period = 65535;
+  htim3.Init.Period = 255;
   htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
   if (HAL_TIM_Base_Init(&htim3) != HAL_OK)
