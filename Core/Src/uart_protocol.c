@@ -14,19 +14,43 @@ static uint8_t rx_len = 0;
 
 static void process_line(uint8_t *buf, uint8_t len)
 {
-    if (len < 2) return; /* at least 1 payload + 1 crc */
-    uint8_t crc = 0;
-    for (uint8_t i = 0; i < len-1; ++i) crc ^= buf[i];
-    //if (crc != buf[len-1]) return; /* bad CRC - ignore silently */
+    if (len < 4) return; /* need at least "A*00" */
 
-    /* null-terminate payload for parsing */
-    uint8_t payload_len = len-1;
-    if (payload_len >= sizeof(rx_buf)) payload_len = sizeof(rx_buf)-1;
+    /* find '*' separator */
+    char *star = memchr(buf, '*', len);
+    if (!star) return; /* no CRC marker */
+
+    uint8_t payload_len = star - (char*)buf;
+    if (payload_len == 0 || payload_len >= sizeof(rx_buf)) return;
+
+    /* parse ASCII HEX CRC */
+    if ((star + 2) >= (char*)buf + len) return; /* incomplete CRC */
+    uint8_t crc_given = 0;
+    for (int i = 0; i < 2; ++i) {
+        char c = star[1 + i];
+        if (c >= '0' && c <= '9') crc_given = (crc_given << 4) | (c - '0');
+        else if (c >= 'A' && c <= 'F') crc_given = (crc_given << 4) | (c - 'A' + 10);
+        else if (c >= 'a' && c <= 'f') crc_given = (crc_given << 4) | (c - 'a' + 10);
+        else return; /* invalid char */
+    }
+
+    /* compute XOR CRC of payload */
+    uint8_t crc_calc = 0;
+    for (uint8_t i = 0; i < payload_len; ++i) crc_calc ^= buf[i];
+
+    if (crc_calc != crc_given) {
+        /* bad CRC — silently ignore or log error */
+    	//iv22_set_value(crc_given);
+        return;
+    }
+
+    /* make payload null-terminated for parsing */
     char payload[64];
+    if (payload_len >= sizeof(payload)) payload_len = sizeof(payload)-1;
     memcpy(payload, buf, payload_len);
     payload[payload_len] = '\0';
 
-    /* simple commands: SETVAL:<float> or SETPWM:<int> */
+    /* commands: SETVAL:<float> or SETPWM:<int> */
     if (strncmp(payload, "SETVAL:", 7) == 0) {
         float v = (float)atof(payload + 7);
         iv22_set_value(v);
@@ -37,6 +61,7 @@ static void process_line(uint8_t *buf, uint8_t len)
         iv22_set_pwm_pulse((uint16_t)p);
     }
 }
+
 
 /* RX single-byte callback implemented using HAL UART IRQ by user; to keep self-contained
    we'll install HAL_UART_RxCpltCallback in this file (weak override) */
