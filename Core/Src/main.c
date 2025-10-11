@@ -105,6 +105,7 @@ int main(void)
   iv22_init();
   uart_protocol_init(&huart2);
   iv22_set_pwm_pulse(180);
+  iv22_set_value(0);
   /* start TIM1 base interrupt for display multiplexing */
   HAL_TIM_Base_Start_IT(&htim1);
   /* start TIM3 PWM channel */
@@ -117,10 +118,9 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  static uint16_t val = 0;
+	  //static float val = 0.1f;
 	  HAL_Delay(100);
-	  iv22_set_value((float)(val%999));
-	  val+=1;
+	  //val+=0.15;
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

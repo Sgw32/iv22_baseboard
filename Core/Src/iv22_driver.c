@@ -48,24 +48,130 @@ void iv22_init(void)
     active_anode = 0;
     current_value = 0.0f;
     /* ensure segments off */
-    set_segments(123);
+    set_segments(0);
     set_anodes(0); /* all off */
 }
 
-/* convert float to 3-digit display with optional decimal dot on middle */
+/* convert float to 3-digit display with optional decimal dot on specific digit */
 void iv22_set_value(float v)
 {
     current_value = v;
+    int show_dot = 0;
+    int dot_pos = -1; // 0 = left, 1 = middle, 2 = right, -1 = none
+    int value;
 
-    int d2 = (current_value / 100) % 10; /* leftmost digit for our 3-digit window */
-    int d1 = (current_value / 10) % 10;  /* middle */
-    int d0 = current_value % 10;         /* rightmost */
+    /* Determine display mode based on input value */
+    float frac = v - (int)v;
+    if (frac < 0) frac = -frac; // handle negatives if any
 
-    /* We'll display as D2 . D1 D0 (dot on anode 1) to show one decimal */
+    if (frac < 0.01f) {
+        /* 1) Integer passed → draw without decimal dot */
+        show_dot = 0;
+        value = (int)v;
+    } else if (v < 10.0f) {
+        /* 3) Float less than 10 → dot on the first indicator */
+        show_dot = 1;
+        dot_pos = 0;
+        value = (int)(v * 100); // e.g., 3.14 -> 314
+    } else if (v < 100.0f) {
+        /* 2) Float between 10 and 100 → dot on middle indicator */
+        show_dot = 1;
+        dot_pos = 1;
+        value = (int)(v * 10); // e.g., 31.4 -> 314
+    } else {
+        /* 4) Other cases (>=100 or weird) → no dot at all */
+        show_dot = 0;
+        value = (int)v;
+    }
+
+    /* Take the last 3 digits */
+    value = value % 1000;
+
+    /* Extract digits */
+    int d2 = (value / 100) % 10;
+    int d1 = (value / 10) % 10;
+    int d0 = value % 10;
+
+    /* Map to 7-segment data */
     display_digits[0] = digits_seg_map[d2];
-    display_digits[1] = digits_seg_map[d1]; /* dot on middle digit */
+    display_digits[1] = digits_seg_map[d1];
     display_digits[2] = digits_seg_map[d0];
+
+    /* Add decimal dot if required */
+    if (show_dot && dot_pos >= 0 && dot_pos <= 2) {
+        display_digits[dot_pos] |= 0x80;
+    }
 }
+
+
+/* convert float to 3-digit display with optional decimal dot on specific digit */
+void iv22_set_value_nozeros(float v)
+{
+    current_value = v;
+    int show_dot = 0;
+    int dot_pos = -1; // 0 = left, 1 = middle, 2 = right, -1 = none
+    int value;
+
+    /* Determine display mode based on input value */
+    float frac = v - (int)v;
+    if (frac < 0) frac = -frac; // handle negatives if any
+
+    if (frac < 0.01f) {
+        /* 1) Integer passed → draw without decimal dot */
+        show_dot = 0;
+        value = (int)v;
+    } else if (v < 10.0f) {
+        /* 3) Float less than 10 → dot on the first indicator */
+        show_dot = 1;
+        dot_pos = 0;
+        value = (int)(v * 100); // e.g., 3.14 -> 314
+    } else if (v < 100.0f) {
+        /* 2) Float between 10 and 100 → dot on middle indicator */
+        show_dot = 1;
+        dot_pos = 1;
+        value = (int)(v * 10); // e.g., 31.4 -> 314
+    } else {
+        /* 4) Other cases (>=100 or weird) → no dot at all */
+        show_dot = 0;
+        value = (int)v;
+    }
+
+    /* Take the last 3 digits */
+    value = value % 1000;
+
+    /* Extract digits */
+    int d2 = (value / 100) % 10;
+    int d1 = (value / 10) % 10;
+    int d0 = value % 10;
+
+    /* Blank segments (off = 0) for leading zero suppression */
+    uint8_t seg2 = 0, seg1 = 0, seg0 = 0;
+
+    if (value >= 100) {
+        seg2 = digits_seg_map[d2];
+        seg1 = digits_seg_map[d1];
+        seg0 = digits_seg_map[d0];
+    } else if (value >= 10) {
+        seg2 = 0; // hide leading zero
+        seg1 = digits_seg_map[d1];
+        seg0 = digits_seg_map[d0];
+    } else {
+        seg2 = 0;
+        seg1 = 0;
+        seg0 = digits_seg_map[d0];
+    }
+
+    /* Apply decimal dot if needed */
+    if (show_dot && dot_pos == 0) seg2 |= 0x80;
+    else if (show_dot && dot_pos == 1) seg1 |= 0x80;
+    else if (show_dot && dot_pos == 2) seg0 |= 0x80;
+
+    /* Store final data */
+    display_digits[0] = seg2;
+    display_digits[1] = seg1;
+    display_digits[2] = seg0;
+}
+
 
 void iv22_set_pwm_pulse(uint16_t pulse)
 {
