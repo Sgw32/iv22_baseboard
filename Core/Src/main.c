@@ -118,7 +118,7 @@ int main(void)
   while (1)
   {
 	  static uint16_t val = 0;
-	  HAL_Delay(500);
+	  HAL_Delay(100);
 	  iv22_set_value((float)(val%999));
 	  val+=1;
     /* USER CODE END WHILE */
@@ -194,9 +194,9 @@ static void MX_TIM1_Init(void)
 
   /* USER CODE END TIM1_Init 1 */
   htim1.Instance = TIM1;
-  htim1.Init.Prescaler = 4800;
+  htim1.Init.Prescaler = 48;
   htim1.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim1.Init.Period = 9999;
+  htim1.Init.Period = 999;
   htim1.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim1.Init.RepetitionCounter = 0;
   htim1.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
@@ -377,17 +377,17 @@ static void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, VFD_SEGMENT_A_Pin|VFD_SEGMENT_B_Pin|VFD_SEGMENT_C_Pin|VFD_SEGMENT_D_Pin
                           |VFD_SEGMENT_E_Pin|VFD_SEGMENT_F_Pin|VFD_SEGMENT_G_Pin|VFD_SEGMENT_H_Pin
-                          |VFD_ANODE_0_Pin, GPIO_PIN_RESET);
+                          |VFD_ANODE_0_Pin|VFD_ANODE_1_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(VFD_ANODE_2_GPIO_Port, VFD_ANODE_2_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pins : VFD_SEGMENT_A_Pin VFD_SEGMENT_B_Pin VFD_SEGMENT_C_Pin VFD_SEGMENT_D_Pin
                            VFD_SEGMENT_E_Pin VFD_SEGMENT_F_Pin VFD_SEGMENT_G_Pin VFD_SEGMENT_H_Pin
-                           VFD_ANODE_0_Pin */
+                           VFD_ANODE_0_Pin VFD_ANODE_1_Pin */
   GPIO_InitStruct.Pin = VFD_SEGMENT_A_Pin|VFD_SEGMENT_B_Pin|VFD_SEGMENT_C_Pin|VFD_SEGMENT_D_Pin
                           |VFD_SEGMENT_E_Pin|VFD_SEGMENT_F_Pin|VFD_SEGMENT_G_Pin|VFD_SEGMENT_H_Pin
-                          |VFD_ANODE_0_Pin;
+                          |VFD_ANODE_0_Pin|VFD_ANODE_1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -399,12 +399,6 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(VFD_ANODE_2_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : VFD_ANODE_1_Pin */
-  GPIO_InitStruct.Pin = VFD_ANODE_1_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(VFD_ANODE_1_GPIO_Port, &GPIO_InitStruct);
 
 /* USER CODE BEGIN MX_GPIO_Init_2 */
 /* USER CODE END MX_GPIO_Init_2 */

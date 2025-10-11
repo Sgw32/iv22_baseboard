@@ -8,12 +8,12 @@ extern TIM_HandleTypeDef htim3;
 static const uint8_t digits_seg_map[10] = {
     /*0*/ 0b01110111,
     /*1*/ 0b00100100,
-    /*2*/ 0b00011101,
-    /*3*/ 0b01100110,
-    /*4*/ 0b01001110,
+    /*2*/ 0b01011101,
+    /*3*/ 0b01101101,
+    /*4*/ 0b00101110,
     /*5*/ 0b01101011,
     /*6*/ 0b01111011,
-    /*7*/ 0b01000101,
+    /*7*/ 0b00100101,
     /*8*/ 0b01111111,
     /*9*/ 0b01101111
 };
@@ -37,9 +37,9 @@ static void set_segments(uint8_t seg)
 
 static void set_anodes(uint8_t anode)
 {
-    HAL_GPIO_WritePin(VFD_ANODE_0_GPIO_Port, VFD_ANODE_0_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(VFD_ANODE_1_GPIO_Port, VFD_ANODE_1_Pin, GPIO_PIN_SET);
-    HAL_GPIO_WritePin(VFD_ANODE_2_GPIO_Port, VFD_ANODE_2_Pin, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(VFD_ANODE_0_GPIO_Port, VFD_ANODE_0_Pin, (anode & 0x01) ? GPIO_PIN_RESET : GPIO_PIN_SET);
+    HAL_GPIO_WritePin(VFD_ANODE_1_GPIO_Port, VFD_ANODE_1_Pin, (anode & 0x02) ? GPIO_PIN_RESET : GPIO_PIN_SET);
+    HAL_GPIO_WritePin(VFD_ANODE_2_GPIO_Port, VFD_ANODE_2_Pin, (anode & 0x04) ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
 void iv22_init(void)
@@ -79,9 +79,9 @@ void iv22_tick(void)
     /* turn off all anodes first to avoid ghosting */
     //set_anodes(0);
     /* set segments for active anode */
-    set_segments(digits_seg_map[0]);
+    set_segments(display_digits[active_anode]);
     /* enable current anode */
-    set_anodes(0b000);
+    set_anodes((uint8_t)(1<<active_anode));
     /* advance */
     active_anode++;
     if (active_anode >= 3) active_anode = 0;
