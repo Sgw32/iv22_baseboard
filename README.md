@@ -8,29 +8,30 @@ This repository contains firmware for a small baseboard that drives an IV-22 vac
 
 ## Protocol (UART)
 
-Protocol: ASCII command lines terminated by `\n`. Each line must include a single-byte XOR CRC appended immediately before the newline. The CRC byte is the XOR of all payload bytes (the ASCII command bytes). The device listens on USART2 at 38400 baud (8N1).
+Protocol: ASCII command lines terminated by `\n`. Each line includes a XOR CRC encoded as two ASCII hex digits following a `*` just before the newline. The CRC is the XOR of all payload bytes (ASCII of the command text before the `*`). The device listens on USART2 at 38400 8N1 unless you change it in code.
 
 Supported commands:
 
 - `SETVAL:<float>` — Set the numeric value shown on the 3-digit display. Example payload: `SETVAL:12.3`.
-- `SETPWM:<int>` — Set the TIM3 PWM compare pulse value used for modulation (0..65535). Example payload: `SETPWM:100`.
+- `SETVNZ:<float>` — Set value but suppress drawing of leading zeros.
+- `SETPWM:<int>` — Set the TIM3 PWM compare pulse value (0..65535).
 
-Frame format (raw bytes):
+Frame format (text):
 
-[payload bytes] [crc byte] `\n`
+`<payload>*<crc-2-hex>\n`
 
-Where `crc byte` = XOR of all payload bytes.
+Where `<crc-2-hex>` are two uppercase/lowercase hex digits for the single-byte XOR of the payload bytes.
 
 Example: send `SETVAL:12.3`.
-1. Payload bytes (ASCII): 53 45 54 56 41 4C 3A 31 32 2E 33 (hex for `SETVAL:12.3`).
-2. CRC = XOR of those bytes. Compute in code or with a tiny script (see examples below).
-3. Final bytes sent: payload bytes, CRC byte, `0x0A` (newline).
+1. Payload string: `SETVAL:12.3`
+2. CRC = XOR of bytes of the payload; suppose it yields `5A`.
+3. Final line: `SETVAL:12.3*5A\n`
 
 The firmware silently ignores frames with bad CRC or malformed payloads.
 
 ## Usage examples
 
-Python example (send a `SETVAL:12.3` frame using pyserial):
+Python example (send `SETVAL:12.3*CRC\n` using pyserial):
 
 ```python
 # Requires: pip install pyserial
@@ -44,7 +45,7 @@ def xor_crc(data: bytes) -> int:
 
 payload = b"SETVAL:12.3"
 crc = xor_crc(payload)
-frame = payload + bytes([crc]) + b"\n"
+frame = payload + f"*{crc:02X}\n".encode()
 
 with serial.Serial('COM3', 38400, timeout=1) as s:
     s.write(frame)
@@ -52,10 +53,30 @@ with serial.Serial('COM3', 38400, timeout=1) as s:
 
 Power-of-two quick checks and debug: you can compute the CRC on the host and append one byte before newline.
 
-Manual example (hex bytes):
+Manual example (text+hex):
 - ASCII payload: `SETVAL:1.23` -> (hex) 53 45 54 56 41 4C 3A 31 2E 32 33
-- Suppose XOR CRC computes to `5A` (example, compute on host)
-- Final sequence: 53 45 54 56 41 4C 3A 31 2E 32 33 5A 0A
+- Suppose XOR CRC computes to `5A` (example)
+- Final line (text): `SETVAL:1.23*5A\n`
+
+## Host Utility (PyQt5)
+
+A simple cross-platform GUI tool is provided to exercise the UART protocol and demo features:
+
+- Path: `host/iv22_pyqt.py`
+- Requires Python 3.8+ with `PyQt5` and `pyserial` installed.
+
+Install dependencies and run:
+
+```powershell
+pip install PyQt5 pyserial
+python host/iv22_pyqt.py
+```
+
+Features:
+- Enumerate and select serial/COM port, connect/disconnect
+- Send `SETVAL` or `SETVNZ` with adjustable value
+- Send `SETPWM` value
+- Automated test that counts 0→999→0 using a timer (interval adjustable)
 
 Note: The actual CRC value depends on the payload bytes — compute programmatically.
 

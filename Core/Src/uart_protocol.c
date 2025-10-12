@@ -54,6 +54,10 @@ static void process_line(uint8_t *buf, uint8_t len)
     if (strncmp(payload, "SETVAL:", 7) == 0) {
         float v = (float)atof(payload + 7);
         iv22_set_value(v);
+    }
+    else if (strncmp(payload, "SETVNZ:", 7) == 0) {
+        float v = (float)atof(payload + 7);
+        iv22_set_value_nozeros(v);
     } else if (strncmp(payload, "SETPWM:", 7) == 0) {
         int p = atoi(payload + 7);
         if (p < 0) p = 0;
